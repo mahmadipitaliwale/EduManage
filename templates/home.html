@@ -1,0 +1,55 @@
+{% extends "index.html" %} {% block title %}Home{% endblock %} {% block content
+%}
+<div class="row align-items-center mb-4">
+  <div class="col-lg-7 fade-up">
+    <h1 class="fw-bold">
+      Hello, <span class="gradient-text">{{ session.username }}</span>
+    </h1>
+    <p class="text-secondary">
+      There are <strong data-count="{{ total }}">{{ total }}</strong> students
+      on record.
+    </p>
+    <a class="btn btn-glow me-2" href="{{ url_for('view_students') }}"
+      >Browse Students</a
+    >
+    <a class="btn btn-outline-light" href="{{ url_for('dashboard') }}"
+      >View Analytics</a
+    >
+  </div>
+  <div class="col-lg-5 fade-up delay-1">
+    <div id="hero" class="hero-3d"></div>
+  </div>
+</div>
+
+<div class="glass p-4 fade-up delay-2">
+  <h5 class="mb-3"><i class="bi bi-clock-history me-2"></i>Recently Added</h5>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>USN</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Semester</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent %}
+        <tr>
+          <td>{{ s.usn }}</td>
+          <td>{{ s.name }}</td>
+          <td>{{ s.department }}</td>
+          <td>{{ s.semester }}</td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="4" class="text-center text-secondary">
+            No students yet.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

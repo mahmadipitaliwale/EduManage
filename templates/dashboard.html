@@ -1,0 +1,179 @@
+{% extends "index.html" %} {% block title %}Dashboard{% endblock %} {% block
+content %}
+<h2 class="fw-bold mb-4 fade-up">
+  Analytics <span class="gradient-text">Dashboard</span>
+</h2>
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon in [('Total Students', total, 'people-fill'),
+  ('Active Departments', active_depts, 'building'), ('Active Semesters',
+  active_sems, 'calendar3')] %}
+  <div class="col-md-4 fade-up delay-{{ loop.index0 }}">
+    <div
+      class="glass lift p-4 d-flex justify-content-between align-items-center"
+    >
+      <div>
+        <div class="text-secondary">{{ label }}</div>
+        <div class="display-5 fw-bold" data-count="{{ value }}">
+          {{ value }}
+        </div>
+      </div>
+      <i class="bi bi-{{ icon }} display-5 gradient-text"></i>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="glass p-3 mb-4 fade-up delay-1">
+  <h5>3D Department Distribution</h5>
+  <div id="bars3d" class="hero-3d"></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="glass p-3 h-100">
+      <h5>Students by Department</h5>
+      <canvas id="deptChart"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="glass p-3 h-100">
+      <h5>Gender Ratio</h5>
+      <canvas id="genderChart"></canvas>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="glass p-3">
+      <h5>Semester-wise Strength</h5>
+      <canvas id="semChart" height="90"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="glass p-4">
+  <h5>Semester-wise Statistics</h5>
+  <div class="table-responsive">
+    <table class="table table-hover text-center mb-0">
+      <thead>
+        <tr>
+          <th>Semester</th>
+          {% for d in DEPARTMENTS %}
+          <th>{{ d }}</th>
+          {% endfor %}
+          <th>Total</th>
+          <th>Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in SEMESTERS %}
+        <tr>
+          <th>{{ s }}</th>
+          {% for d in DEPARTMENTS %}
+          <td>{{ matrix[s][d] }}</td>
+          {% endfor %}
+          <td class="fw-bold">{{ sem_counts[s] }}</td>
+          <td>
+            {{ "%.1f"|format(100 * sem_counts[s] / total if total else 0) }}%
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const depts = {{ dept_counts.keys()|list|tojson }};
+  const deptValues = {{ dept_counts.values()|list|tojson }};
+  const colors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b', '#ef4444', '#a855f7'];
+
+  // Three.js 3D bar chart
+  (function () {
+    const box = document.getElementById('bars3d');
+    const renderer = createRenderer();
+    if (!renderer) { box.textContent = '3D view is not supported on this device.'; return; }
+    box.appendChild(renderer.domElement);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.set(0, 6, 13);
+    camera.lookAt(0, 1.5, 0);
+    const group = new THREE.Group();
+    scene.add(group, new THREE.AmbientLight(0xffffff, 0.6));
+    const light = new THREE.DirectionalLight(0xffffff, 0.8);
+    light.position.set(5, 10, 7);
+    scene.add(light);
+
+    function label(text) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(text, 128, 44);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+      sprite.scale.set(2.4, 0.6, 1);
+      return sprite;
+    }
+
+    const max = Math.max(...deptValues, 1);
+    const bars = depts.map((name, i) => {
+      const height = Math.max((deptValues[i] / max) * 4, 0.05);
+      const x = (i - (depts.length - 1) / 2) * 1.7;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1, height, 1),
+                                 new THREE.MeshStandardMaterial({ color: colors[i] }));
+      bar.position.x = x;
+      const tag = label(`${name}: ${deptValues[i]}`);
+      tag.position.set(x, height + 0.5, 0);
+      group.add(bar, tag);
+      return { bar, height };
+    });
+    group.add(new THREE.GridHelper(12, 12, 0x6366f1, 0x334155));
+
+    function resize() {
+      renderer.setSize(box.clientWidth, box.clientHeight);
+      camera.aspect = box.clientWidth / box.clientHeight;
+      camera.fov = camera.aspect < 1.2 ? 70 : 45;
+      camera.updateProjectionMatrix();
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    const start = performance.now();
+    (function animate(now) {
+      const p = reduceMotion ? 1 : Math.min(Math.max((now - start) / 1200, 0), 1);
+      bars.forEach(({ bar, height }) => {
+        bar.scale.y = Math.max(p, 0.01);
+        bar.position.y = height * p / 2;
+      });
+      if (!reduceMotion) group.rotation.y = Math.sin(now / 2500) * 0.35;
+      renderer.render(scene, camera);
+      requestAnimationFrame(animate);
+    })(start);
+  })();
+
+  // Chart.js graphs
+  Chart.defaults.color = '#cbd5e1';
+  Chart.defaults.borderColor = 'rgba(255,255,255,.1)';
+  const axis = { y: { beginAtZero: true, ticks: { precision: 0 } } };
+
+  new Chart(document.getElementById('deptChart'), {
+    type: 'bar',
+    data: { labels: depts, datasets: [{ label: 'Students', data: deptValues,
+            backgroundColor: colors, borderRadius: 8 }] },
+    options: { scales: axis, plugins: { legend: { display: false } } }
+  });
+  new Chart(document.getElementById('genderChart'), {
+    type: 'doughnut',
+    data: { labels: {{ genders.keys()|list|tojson }},
+            datasets: [{ data: {{ genders.values()|list|tojson }}, backgroundColor: colors }] }
+  });
+  new Chart(document.getElementById('semChart'), {
+    type: 'line',
+    data: { labels: {{ sem_counts.keys()|list|tojson }}.map(s => 'Sem ' + s),
+            datasets: [{ label: 'Students', data: {{ sem_counts.values()|list|tojson }},
+                         borderColor: '#22d3ee', backgroundColor: 'rgba(34,211,238,.2)',
+                         fill: true, tension: 0.35 }] },
+    options: { scales: axis }
+  });
+</script>
+{% endblock %}

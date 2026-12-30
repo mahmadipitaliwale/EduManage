@@ -1,0 +1,33 @@
+{% extends "index.html" %} {% block title %}Delete Student{% endblock %} {%
+block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-6">
+    <div class="glass border-danger p-4 text-center fade-up">
+      <i class="bi bi-exclamation-triangle-fill text-danger display-3"></i>
+      <h3 class="fw-bold mt-3">Confirm Deletion</h3>
+      <p>This permanently removes the following record.</p>
+      <ul class="list-group mb-4 text-start">
+        <li class="list-group-item"><strong>USN:</strong> {{ student.usn }}</li>
+        <li class="list-group-item">
+          <strong>Name:</strong> {{ student.name }}
+        </li>
+        <li class="list-group-item">
+          <strong>Department:</strong> {{ student.department }}
+        </li>
+        <li class="list-group-item">
+          <strong>Semester:</strong> {{ student.semester }}
+        </li>
+      </ul>
+      <form method="post" class="d-flex justify-content-center gap-2">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}" />
+        <button class="btn btn-danger px-4">Yes, Delete</button>
+        <a
+          href="{{ url_for('view_students') }}"
+          class="btn btn-outline-light px-4"
+          >Cancel</a
+        >
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
